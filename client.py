@@ -11,7 +11,7 @@ async def receive(reader):
         if not data:
             print("\nСоединение закрыто сервером")
             break
-        print(data.decode(errors="replace"), end="", flush=True)
+        print(data.decode(errors="replace"), end="\n", flush=True)
 
 
 async def send(writer):
