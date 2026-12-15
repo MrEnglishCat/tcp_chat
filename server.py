@@ -4,7 +4,7 @@ from cryptography.x509.oid import NameOID
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from .utils import generate_service_message
+from utils import generate_service_message
 
 HOST, PORT = "0.0.0.0", 8888
 clients = {}  # writer -> имя
