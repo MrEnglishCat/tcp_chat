@@ -1,9 +1,10 @@
-import asyncio
-import ssl, os, tempfile, datetime, ipaddress
+import ssl, os, tempfile, datetime, ipaddress, asyncio
 from cryptography import x509
 from cryptography.x509.oid import NameOID
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
+
+from .utils import generate_service_message
 
 HOST, PORT = "0.0.0.0", 8888
 clients = {}  # writer -> имя
@@ -68,7 +69,8 @@ async def handle(reader, writer):
     name = data.decode().strip() or str(writer.get_extra_info("peername"))
     clients[writer] = name
     print(f"{name} подключился")
-    await broadcast(f"* {name} вошёл в чат", writer)
+    service_message = f"{name} вошёл в чат"
+    await broadcast(generate_service_message(service_message), writer)
     try:
         while True:
             line = await reader.readline()
@@ -84,7 +86,7 @@ async def handle(reader, writer):
         clients.pop(writer, None)
         writer.close()
         print(f"{name} отключился")
-        await broadcast(f"* {name} вышел из чата")
+        await broadcast(generate_service_message(f"* {name} вышел из чата"))
 
 
 async def main():
@@ -96,4 +98,8 @@ async def main():
         await server.serve_forever()
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        print("Остановка сервера пользователем.")
