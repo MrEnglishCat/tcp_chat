@@ -43,5 +43,9 @@ async def main():
 
 try:
     asyncio.run(main())
+except ConnectionRefusedError:
+    print(
+        f"Не удалось подключиться к {HOST}:{PORT}. Укажите другие данные подключения."
+    )
 except KeyboardInterrupt:
     pass
