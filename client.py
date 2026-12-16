@@ -53,8 +53,6 @@ def notify_windows(title, message):
 
 
 def notify(title, message, urgency="normal"):
-    logger.info("Уведомление [%s]: %s — %s", urgency, title, message)
-
     system = platform.system()
     if system == "Linux":
         notify_linux(title, message, urgency)
