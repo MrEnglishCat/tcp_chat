@@ -1,4 +1,4 @@
-import asyncio, sys, ssl, hashlib, subprocess, logging, platform
+import asyncio, sys, ssl, hashlib, subprocess, logging, platform, shutil
 from datetime import datetime
 
 HOST = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1"
@@ -66,6 +66,35 @@ def get_timestamp():
     return datetime.now().strftime("[%H:%M:%S]")
 
 
+def get_terminal_width():
+    try:
+        return shutil.get_terminal_size().columns
+    except Exception:
+        return 80
+
+
+def format_message_right(message, width=None):
+    if width is None:
+        width = get_terminal_width()
+
+    lines = []
+    while len(message) > width:
+        split_pos = message.rfind(" ", 0, width)
+        if split_pos == -1:
+            split_pos = width
+        lines.append(message[:split_pos])
+        message = message[split_pos:].lstrip()
+    if message:
+        lines.append(message)
+
+    formatted_lines = []
+    for line in lines:
+        padding = width - len(line)
+        formatted_lines.append(" " * padding + line)
+
+    return "\n".join(formatted_lines)
+
+
 async def receive(reader):
     while True:
         data = await reader.read(1024)
@@ -85,15 +114,32 @@ async def receive(reader):
 
 async def send(writer):
     loop = asyncio.get_running_loop()
-    while True:
-        line = await loop.run_in_executor(None, sys.stdin.readline)
-        if not line:
-            break
 
-        timestamp = get_timestamp()
-        print(f"{timestamp} You: {line.strip()}")
-        writer.write(line.encode())
-        await writer.drain()
+    while True:
+        try:
+            line = await loop.run_in_executor(None, sys.stdin.readline)
+            if not line:
+                break
+
+            line = line.rstrip("\n\r")
+
+            if not line:
+                continue
+
+            timestamp = get_timestamp()
+            full_message = f"{line} {timestamp}"
+            formatted = format_message_right(full_message)
+            print(formatted)
+
+            writer.write((line + "\n").encode())
+            await writer.drain()
+
+        except EOFError:
+            print("\nВыход из чата...")
+            break
+        except KeyboardInterrupt:
+            print("\nВыход из чата...")
+            break
 
 
 async def main():
